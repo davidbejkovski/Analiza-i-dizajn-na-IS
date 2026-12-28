@@ -5,7 +5,7 @@
 
 ## Отвори
 
-- Јавна демонстрација: https://pawshop-david-course.tiledphlox512.chatgpt.site
+- Јавна демонстрација: https://davidbejkovski.github.io/Analiza-i-dizajn-na-IS/
 - Код: https://github.com/davidbejkovski/Analiza-i-dizajn-na-IS
 
 ## Локално стартување
