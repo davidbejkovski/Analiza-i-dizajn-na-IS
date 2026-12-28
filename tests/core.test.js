@@ -1,0 +1,18 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const C=require('../dist/core.js');
+const address={name:'Ана Демо',phone:'070000000',city:'Скопје',street:'Демо улица 10',postal:'1000'};
+test('empty basket has no delivery charge',()=>assert.deepEqual(C.totals({}),{items:0,delivery:0,total:0}));
+test('food plus bowl totals 1350 including delivery',()=>assert.deepEqual(C.totals({10:1,20:1}),{items:1200,delivery:150,total:1350}));
+test('food recommends available bowl',()=>assert.deepEqual(C.recommendations({10:1}).map(p=>p.id),[20]));
+test('product already in cart is excluded',()=>assert.equal(C.recommendations({10:1,20:1}).length,0));
+test('unavailable recommendation excluded',()=>{let ps=structuredClone(C.PRODUCTS);ps.find(p=>p.id===20).stock=0;assert.equal(C.recommendations({10:1},ps).length,0)});
+test('empty cart cannot checkout',()=>assert.throws(()=>C.validateCheckout({},address)));
+test('invalid phone rejected',()=>assert.throws(()=>C.validateCheckout({10:1},{...address,phone:'x'})));
+test('invalid postal code rejected',()=>assert.throws(()=>C.validateCheckout({10:1},{...address,postal:'1'})));
+test('excess stock rejected',()=>assert.throws(()=>C.validateCheckout({10:999},address)));
+test('fractional quantity rejected',()=>assert.throws(()=>C.validateCheckout({10:1.5},address)));
+test('expired food rejected',()=>{let ps=structuredClone(C.PRODUCTS);ps[0].expires='2020-01-01';assert.throws(()=>C.validateCheckout({10:1},address,ps))});
+test('valid guest checkout accepted',()=>assert.equal(C.validateCheckout({10:1,20:1},address),true));
+test('allowed delivery transition works',()=>assert.equal(C.transition('READY','SENT'),'SENT'));
+test('cannot jump from created to delivered',()=>assert.throws(()=>C.transition('CREATED','DELIVERED')));
+test('delivered shipment cannot be changed',()=>assert.throws(()=>C.transition('DELIVERED','CANCELLED')));

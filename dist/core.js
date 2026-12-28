@@ -1,0 +1,16 @@
+(function(root){
+const PRODUCTS=[
+{id:10,sku:'FOOD-001',name:'Храна за возрасни кучиња',detail:'Пилешко и ориз · 3 kg',type:'FOOD',category:'Храна',price:1000,stock:24,expires:'2028-06-30',color:'#e8dafb',icon:'food'},
+{id:20,sku:'BOWL-001',name:'Сад од нерѓосувачки челик',detail:'За храна или вода · 750 ml',type:'EQUIPMENT',category:'Опрема',price:200,stock:18,color:'#ffdfc9',icon:'bowl'},
+{id:30,sku:'LEASH-001',name:'Поводник за секојдневни прошетки',detail:'Издржлив најлон · 1,5 m',type:'EQUIPMENT',category:'Опрема',price:550,stock:12,color:'#d7eee4',icon:'leash'},
+{id:40,sku:'COLLAR-001',name:'Прилагодлива огрлица',detail:'Мека постава · големина M',type:'EQUIPMENT',category:'Опрема',price:350,stock:15,color:'#e1e9ff',icon:'collar'},
+{id:50,sku:'TOY-001',name:'Играчка за џвакање',detail:'Гума · за секојдневна игра',type:'EQUIPMENT',category:'Опрема',price:300,stock:0,color:'#f4e6d5',icon:'toy'},
+{id:60,sku:'BED-001',name:'Меко лежиште',detail:'Перлива навлака · 70 × 50 cm',type:'EQUIPMENT',category:'Опрема',price:1400,stock:8,color:'#e4def5',icon:'bed'}];
+const RULES=[{source:10,target:20,reason:'Сад за послужување на избраната храна.'},{source:30,target:40,reason:'Огрлица за комплетна опрема за прошетка.'},{source:40,target:30,reason:'Поводник за секојдневни прошетки.'}];
+const TRANSITIONS={CREATED:['READY','CANCELLED'],READY:['SENT','CANCELLED'],SENT:['DELIVERED','FAILED'],FAILED:['SENT','RETURNED'],DELIVERED:[],RETURNED:[],CANCELLED:[]};
+function totals(cart,products=PRODUCTS){let items=0;for(const [id,q] of Object.entries(cart)){const p=products.find(p=>p.id===+id);if(!p||!Number.isInteger(q)||q<1)throw Error('Невалидна кошничка.');items+=p.price*q}const delivery=items?150:0;return {items,delivery,total:items+delivery}}
+function recommendations(cart,products=PRODUCTS,rules=RULES){const ids=new Set(Object.keys(cart).map(Number));return [...new Set(rules.filter(r=>ids.has(r.source)&&!ids.has(r.target)).map(r=>r.target))].map(id=>({...products.find(p=>p.id===id),reason:rules.find(r=>ids.has(r.source)&&r.target===id).reason})).filter(p=>p.id&&p.stock>0&&(p.type!=='FOOD'||p.expires>=new Date().toISOString().slice(0,10)))}
+function validateCheckout(cart,data,products=PRODUCTS){if(!Object.keys(cart).length)throw Error('Кошничката е празна.');for(const k of ['name','phone','city','street','postal'])if(!String(data[k]||'').trim())throw Error('Пополнете ги сите задолжителни полиња.');if(!/^\+?[0-9 ()-]{8,20}$/.test(data.phone))throw Error('Внесете валиден телефонски број.');if(!/^\d{4}$/.test(data.postal))throw Error('Поштенскиот број треба да има 4 цифри.');for(const [id,q] of Object.entries(cart)){const p=products.find(p=>p.id===+id);if(!p||!Number.isInteger(q)||q<1||q>p.stock)throw Error('Проверете ја достапната количина.');if(p.type==='FOOD'&&p.expires<new Date().toISOString().slice(0,10))throw Error('Производ со истечен рок не може да се нарача.');}return true}
+function transition(from,to){if(!(TRANSITIONS[from]||[]).includes(to))throw Error('Недозволена промена на статус.');return to}
+const api={PRODUCTS,RULES,TRANSITIONS,totals,recommendations,validateCheckout,transition};if(typeof module==='object')module.exports=api;else root.PawCore=api;
+})(typeof window!=='undefined'?window:globalThis);
